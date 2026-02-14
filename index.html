@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HackPhilanthropy - Elite Tech Collective</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-pink: #ff0080;
+            --neon-purple: #bd00ff;
+            --neon-green: #00ff88;
+            --neon-yellow: #ffeb3b;
+            --dark-bg: #0a0e17;
+            --dark-secondary: #151b2b;
+            --text-primary: #e0e7ff;
+            --text-secondary: #94a3b8;
+        }
+        
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+        
+        /* Hide default cursor only on main content, not navigation */
+        section, .hero, footer {
+            cursor: none;
+        }
+        
+        /* AESTHETIC LOADING SCREEN */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--dark-bg);
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        
+        .loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        .loading-logo {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 2rem;
+            animation: logoFloat 2s ease-in-out infinite;
+        }
+        
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .loading-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2rem;
+        }
+        
+        .loading-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(0, 240, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+            width: 0%;
+            animation: loadProgress 2s ease-in-out forwards;
+            box-shadow: 0 0 20px var(--neon-cyan);
+        }
+        
+        @keyframes loadProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        
+        /* MAGNETIC CURSOR */
+        .cursor-magnetic {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--neon-cyan);
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 20px var(--neon-cyan), 0 0 40px var(--neon-cyan);
+            mix-blend-mode: screen;
+        }
+        
+        .cursor-magnetic::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: cursorPulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes cursorPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+            50% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+        }
+        
+        .cursor-magnetic.hover {
+            transform: scale(2);
+            background: var(--neon-pink);
+            box-shadow: 0 0 30px var(--neon-pink), 0 0 60px var(--neon-pink);
+        }
+        
+        .cursor-magnetic.hover::before {
+            border-color: var(--neon-pink);
+        }
+        
+        /* BACKGROUND */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+        
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        /* NAVIGATION */
+        nav {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10000;
+            background: rgba(21, 27, 43, 0.7);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 50px;
+            padding: 0.8rem 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        nav.scrolled {
+            background: rgba(21, 27, 43, 0.95);
+            box-shadow: 0 8px 32px rgba(0, 240, 255, 0.2);
+        }
+        
+        .nav-container {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .logo-img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            white-space: nowrap;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 0.5rem;
+            list-style: none;
+            align-items: center;
+        }
+        
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.6rem 1.2rem;
+            border-radius: 35px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            cursor: pointer;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .nav-links a:hover {
+            color: var(--text-primary);
+            background: rgba(0, 240, 255, 0.1);
+        }
+        
+        .nav-links a.active {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            color: #000;
+            font-weight: 700;
+        }
+        
+        .nav-links a.join-btn {
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 0 20px rgba(255, 0, 128, 0.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 0, 128, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(255, 0, 128, 0.8); }
+        }
+        
+        /* HERO */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8rem 2rem 4rem;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .hero-content {
+            max-width: 1400px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+        
+        .hero-text h1 {
+            font-size: clamp(3rem, 7vw, 6rem);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .hero-text p {
+            font-size: clamp(1.1rem, 2vw, 1.5rem);
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem;
+            line-height: 1.7;
+        }
+        
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-bottom: 2.5rem;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 1.5rem;
+            background: rgba(0, 240, 255, 0.05);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-item:hover {
+            background: rgba(0, 240, 255, 0.1);
+            border-color: var(--neon-cyan);
+            transform: translateY(-5px);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        
+        .btn {
+            padding: 1.2rem 3rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 50px;
+            cursor: none;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            color: #000;
+            box-shadow: 0 10px 40px rgba(0, 240, 255, 0.4);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            color: var(--neon-cyan);
+            border: 2px solid var(--neon-cyan);
+        }
+        
+        .cta-buttons {
+            display: flex;
+            gap: 1.5rem;
+        }
+        
+        /* SECTIONS */
+        section {
+            padding: 8rem 2rem;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .section-badge {
+            display: inline-block;
+            padding: 0.6rem 1.5rem;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid var(--neon-cyan);
+            border-radius: 50px;
+            color: var(--neon-cyan);
+            font-size: 0.9rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+        }
+        
+        .section-title {
+            font-size: clamp(2.5rem, 5vw, 4.5rem);
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        /* WHY US - SPOTLIGHT MAGNIFIER */
+        .why-hp {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.05), rgba(189, 0, 255, 0.05));
+        }
+        
+        .why-content-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 4rem;
+            margin-top: 4rem;
+        }
+        
+        .spotlight-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 600px;
+            border-radius: 30px;
+            overflow: hidden;
+            border: 2px solid rgba(0, 240, 255, 0.3);
+            cursor: none;
+        }
+        
+        .spotlight-normal,
+        .spotlight-hacker {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .spotlight-hacker {
+            clip-path: circle(0px at 50% 50%);
+            transition: clip-path 0.1s ease;
+        }
+        
+        .why-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+        }
+        
+        .why-card {
+            background: rgba(21, 27, 43, 0.8);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 20px;
+            padding: 2rem 1.5rem;
+            transition: all 0.4s ease;
+        }
+        
+        .why-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 20px 60px rgba(0, 240, 255, 0.3);
+        }
+        
+        .why-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        .why-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-bottom: 0.8rem;
+            color: var(--neon-cyan);
+        }
+        
+        .why-description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        
+        /* MEMBERSHIP OPTIONS - THARUN SPEAKS STYLE */
+        .membership {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        .membership-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3rem;
+            margin-top: 4rem;
+        }
+        
+        .membership-card {
+            background: rgba(21, 27, 43, 0.8);
+            border: 2px solid rgba(0, 240, 255, 0.3);
+            border-radius: 24px;
+            padding: 3rem 2.5rem;
+            position: relative;
+            transition: all 0.4s ease;
+            text-align: center;
+        }
+        
+        .membership-card.featured {
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 50px rgba(255, 0, 128, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .membership-card.featured::before {
+            content: 'MOST POPULAR';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            padding: 0.5rem 2rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 800;
+        }
+        
+        .membership-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 25px 70px rgba(0, 240, 255, 0.4);
+        }
+        
+        .membership-tier {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--neon-purple);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+        
+        .membership-title {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            margin-bottom: 1.5rem;
+        }
+        
+        .membership-price {
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        
+        .membership-period {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+        
+        .membership-features {
+            list-style: none;
+            margin-bottom: 2rem;
+            text-align: left;
+        }
+        
+        .membership-features li {
+            padding: 0.8rem 0;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.8rem;
+        }
+        
+        .membership-features li::before {
+            content: '✓';
+            color: var(--neon-green);
+            font-weight: 900;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        
+        .membership-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            color: #000;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: none;
+            transition: all 0.3s ease;
+        }
+        
+        .membership-btn:hover {
+            box-shadow: 0 10px 40px rgba(0, 240, 255, 0.5);
+            transform: translateY(-3px);
+        }
+        
+        /* SERVICES - CURVED BOXES */
+        .services {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        /* PROJECTS SECTION */
+        .projects {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.05), rgba(189, 0, 255, 0.05));
+        }
+        
+        .projects-carousel-wrapper {
+            position: relative;
+            overflow: hidden;
+            margin: 4rem 0;
+            padding: 2rem 0;
+        }
+        
+        .projects-carousel {
+            display: flex;
+            gap: 2rem;
+            animation: scrollProjects 40s linear infinite;
+        }
+        
+        .projects-carousel:hover {
+            animation-play-state: paused;
+        }
+        
+        @keyframes scrollProjects {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+        
+        .project-card {
+            min-width: 350px;
+            background: rgba(21, 27, 43, 0.8);
+            border: 2px solid rgba(0, 240, 255, 0.3);
+            border-radius: 20px;
+            padding: 2rem;
+            transition: all 0.4s ease;
+            flex-shrink: 0;
+        }
+        
+        .project-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 20px 60px rgba(0, 240, 255, 0.4);
+        }
+        
+        .project-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        .project-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 0.8rem;
+            color: var(--neon-cyan);
+        }
+        
+        .project-description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+        
+        .project-tech {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        
+        .tech-tag {
+            padding: 0.3rem 0.8rem;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid var(--neon-cyan);
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .more-projects-container {
+            margin-top: 4rem;
+        }
+        
+        .more-projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+        }
+        
+        .more-projects-grid.show {
+            max-height: 10000px;
+        }
+        
+        .explore-btn {
+            display: block;
+            margin: 3rem auto 0;
+            padding: 1.2rem 3rem;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        .explore-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px rgba(189, 0, 255, 0.5);
+        }
+        
+        .explore-btn.hide {
+            display: none;
+        }
+        
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 3rem;
+            margin-top: 4rem;
+        }
+        
+        .service-card {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.05), rgba(189, 0, 255, 0.05));
+            border: 2px solid rgba(0, 240, 255, 0.2);
+            border-radius: 40px 10px 40px 10px;
+            padding: 3rem 2.5rem;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 240, 255, 0.1), transparent 70%);
+            transform: scale(0);
+            transition: transform 0.6s ease;
+        }
+        
+        .service-card:hover::before {
+            transform: scale(1);
+        }
+        
+        .service-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 25px 70px rgba(0, 240, 255, 0.4);
+        }
+        
+        .service-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .service-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .service-description {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+        }
+        
+        .service-features {
+            list-style: none;
+        }
+        
+        .service-features li {
+            padding: 0.6rem 0;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        
+        .service-features li::before {
+            content: '▸';
+            color: var(--neon-cyan);
+            font-weight: 900;
+        }
+        
+        /* TEAM - ENHANCED WITH 4 PROJECTS & 6 SKILLS */
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 3rem;
+            margin-top: 4rem;
+        }
+        
+        .team-card-container {
+            perspective: 1000px;
+            height: 600px;
+        }
+        
+        .team-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+            cursor: none;
+        }
+        
+        .team-card.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .team-card-front,
+        .team-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 24px;
+            padding: 2.5rem;
+            background: rgba(21, 27, 43, 0.8);
+            border: 2px solid rgba(0, 240, 255, 0.3);
+        }
+        
+        .team-card-front {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        
+        .team-card-front:hover {
+            border-color: var(--neon-pink);
+            box-shadow: 0 25px 70px rgba(255, 0, 128, 0.3);
+        }
+        
+        .team-card-back {
+            transform: rotateY(180deg);
+            overflow-y: auto;
+            padding: 2rem;
+        }
+        
+        .team-card-back::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .team-card-back::-webkit-scrollbar-thumb {
+            background: var(--neon-cyan);
+            border-radius: 3px;
+        }
+        
+        .team-avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            margin: 0 auto 1.5rem;
+            border: 3px solid var(--neon-cyan);
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.5);
+            overflow: hidden;
+        }
+        
+        .team-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .team-name {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            color: var(--neon-cyan);
+        }
+        
+        .team-role {
+            color: var(--neon-pink);
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .team-skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+        
+        .skill-chip {
+            padding: 0.5rem 1rem;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid var(--neon-cyan);
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .back-header {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+        }
+        
+        .back-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-cyan);
+            overflow: hidden;
+        }
+        
+        .back-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .back-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .back-section h4 {
+            color: var(--neon-cyan);
+            font-size: 1rem;
+            margin-bottom: 0.8rem;
+        }
+        
+        .member-projects {
+            display: grid;
+            gap: 0.8rem;
+        }
+        
+        .member-project {
+            background: rgba(0, 240, 255, 0.05);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+        
+        .member-project h5 {
+            color: var(--neon-cyan);
+            margin-bottom: 0.3rem;
+            font-size: 0.9rem;
+        }
+        
+        .member-project p {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: rgba(255, 0, 128, 0.2);
+            border: 1px solid var(--neon-pink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: var(--neon-pink);
+            cursor: none;
+        }
+        
+        /* JOIN US WITH PHONE NUMBER */
+        .join-us {
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.1), rgba(189, 0, 255, 0.1));
+        }
+        
+        .join-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+        }
+        
+        .join-text h2 {
+            font-size: clamp(3rem, 6vw, 5rem);
+            font-weight: 900;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .join-form {
+            background: rgba(21, 27, 43, 0.8);
+            border: 2px solid rgba(255, 0, 128, 0.3);
+            border-radius: 30px;
+            padding: 3rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem;
+            background: #1f2937;
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 1.2rem;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: none;
+        }
+        
+        /* FAQ - EXTENDED */
+        .faq-container {
+            max-width: 900px;
+            margin: 4rem auto 0;
+        }
+        
+        .faq-item {
+            background: rgba(21, 27, 43, 0.8);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        
+        .faq-question {
+            padding: 2rem;
+            cursor: none;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        
+        .faq-icon {
+            color: var(--neon-cyan);
+            transition: transform 0.3s;
+        }
+        
+        .faq-item.active .faq-icon {
+            transform: rotate(45deg);
+        }
+        
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s;
+        }
+        
+        .faq-item.active .faq-answer {
+            max-height: 500px;
+        }
+        
+        .faq-answer-content {
+            padding: 0 2rem 2rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+        
+        /* FOOTER WITH SOCIAL MEDIA */
+        footer {
+            background: rgba(10, 14, 23, 0.9);
+            border-top: 1px solid rgba(0, 240, 255, 0.3);
+            padding: 5rem 2rem 2rem;
+        }
+        
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 4rem;
+            margin-bottom: 3rem;
+        }
+        
+        .social-links {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .social-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--neon-cyan);
+            text-decoration: none;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+        }
+        
+        .social-icon:hover {
+            background: var(--neon-cyan);
+            color: #000;
+            transform: translateY(-5px);
+        }
+        
+        /* SCROLL ANIMATIONS */
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(60px);
+            transition: all 1s ease;
+        }
+        
+        .fade-in-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .fade-in-left {
+            opacity: 0;
+            transform: translateX(-60px);
+            transition: all 1s ease;
+        }
+        
+        .fade-in-left.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        /* RESPONSIVE */
+        @media (max-width: 1200px) {
+            .why-content-wrapper,
+            .join-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .membership-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .cursor-magnetic {
+                display: none;
+            }
+            
+            body {
+                cursor: auto;
+            }
+            
+            .nav-links {
+                display: none;
+            }
+            
+            .hero-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .hero-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- LOADING SCREEN -->
+    <div class="loading-screen" id="loadingScreen">
+        <img src="logo.png" alt="HackPhilanthropy Logo" class="loading-logo">
+        <div class="loading-text">HACKPHILANTHROPY</div>
+        <div class="loading-bar">
+            <div class="loading-progress"></div>
+        </div>
+    </div>
+    
+    <!-- MAGNETIC CURSOR -->
+    <div class="cursor-magnetic"></div>
+    
+    <!-- BACKGROUND -->
+    <canvas id="particles-canvas"></canvas>
+    <div class="grid-bg"></div>
+    
+    <!-- NAVIGATION -->
+    <nav id="navbar">
+        <div class="nav-container">
+            <div class="logo-container">
+                <img src="logo.png" alt="HackPhilanthropy Logo" class="logo-img">
+                <div class="logo">HACKPHILANTHROPY</div>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#home" class="active">Home</a></li>
+                <li><a href="#why">Why Us</a></li>
+                <li><a href="#membership">Membership</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#projects">Projects</a></li>
+                <li><a href="#team">Team</a></li>
+                <li><a href="#faq">FAQ</a></li>
+                <li><a href="#join" class="join-btn">Join Us</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1>Building The Digital Future</h1>
+                <p>Elite tech collective specializing in AI/ML, Web Development, Mobile Apps, Blockchain, Cybersecurity, and Cloud Solutions.</p>
+                
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">6+</div>
+                        <div class="stat-label">Years</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">24+</div>
+                        <div class="stat-label">Projects</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">6</div>
+                        <div class="stat-label">Experts</div>
+                    </div>
+                </div>
+                
+                <div class="cta-buttons">
+                    <a href="#services" class="btn btn-primary">Explore Services</a>
+                    <a href="#team" class="btn btn-secondary">Meet The Team</a>
+                </div>
+            </div>
+            
+            <div class="hero-image">
+                <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=600&h=600&fit=crop" alt="Tech" style="width:100%;border-radius:20px;">
+            </div>
+        </div>
+    </section>
+
+     <!-- WHY US - WITH SPOTLIGHT -->
+    <section class="why-hp" id="why">
+        <div class="container">
+            <div class="section-header fade-in-up">
+                <div class="section-badge">[ WHY_CHOOSE_US ]</div>
+                <h2 class="section-title">Why HackPhilanthropy?</h2>
+            </div>
+            
+            <div class="why-content-wrapper">
+                <div class="fade-in-left scroll-reveal-left">
+                    <div class="spotlight-container" id="spotlightContainer">
+                        <img src="hacker1.jpg" class="spotlight-normal" alt="Professional">
+                        <img src="coding.jpg" class="spotlight-hacker" id="spotlightHacker" alt="Hacker">
+                    </div>
+                </div>
+                
+                <div class="why-grid">
+                    <div class="why-card"><div class="why-icon">🎯</div><h3 class="why-title">6+ Years Expertise</h3><p class="why-description">Deep industry experience across domains.</p></div>
+                    <div class="why-card"><div class="why-icon">🚀</div><h3 class="why-title">24+ Projects</h3><p class="why-description">Scalable solutions worldwide.</p></div>
+                    <div class="why-card"><div class="why-icon">💎</div><h3 class="why-title">Elite Specialists</h3><p class="why-description">Six world-class experts.</p></div>
+                    <div class="why-card"><div class="why-icon">⚡</div><h3 class="why-title">Rapid Development</h3><p class="why-description">MVP in weeks.</p></div>
+                    <div class="why-card"><div class="why-icon">🛡️</div><h3 class="why-title">Security First</h3><p class="why-description">Built with security at core.</p></div>
+                    <div class="why-card"><div class="why-icon">🌍</div><h3 class="why-title">Global Impact</h3><p class="why-description">Millions protected.</p></div>
+                    <div class="why-card"><div class="why-icon">🔄</div><h3 class="why-title">24/7 Support</h3><p class="why-description">Always available.</p></div>
+                    <div class="why-card"><div class="why-icon">💡</div><h3 class="why-title">Innovation Driven</h3><p class="why-description">Cutting-edge solutions.</p></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MEMBERSHIP - THARUN SPEAKS STYLE -->
+    <section class="membership" id="membership">
+        <div class="container">
+            <div class="section-header fade-in-up">
+                <div class="section-badge">[ MEMBERSHIP ]</div>
+                <h2 class="section-title">Join Our Community</h2>
+            </div>
+            
+            <div class="membership-grid">
+                <div class="membership-card">
+                    <div class="membership-tier">BASIC</div>
+                    <h3 class="membership-title">Starter</h3>
+                    <div class="membership-price">$99</div>
+                    <div class="membership-period">per month</div>
+                    <ul class="membership-features">
+                        <li>Access to learning resources</li>
+                        <li>Community Discord access</li>
+                        <li>Monthly newsletters</li>
+                        <li>Basic project templates</li>
+                        <li>Email support</li>
+                    </ul>
+                    <button class="membership-btn">Get Started</button>
+                </div>
+                
+                <div class="membership-card featured">
+                    <div class="membership-tier">PRO</div>
+                    <h3 class="membership-title">Developer</h3>
+                    <div class="membership-price">$299</div>
+                    <div class="membership-period">per month</div>
+                    <ul class="membership-features">
+                        <li>Everything in Starter</li>
+                        <li>1-on-1 mentorship sessions</li>
+                        <li>Advanced code reviews</li>
+                        <li>Priority Discord support</li>
+                        <li>Exclusive workshops</li>
+                        <li>Career guidance</li>
+                    </ul>
+                    <button class="membership-btn">Most Popular</button>
+                </div>
+                
+                <div class="membership-card">
+                    <div class="membership-tier">ELITE</div>
+                    <h3 class="membership-title">Enterprise</h3>
+                    <div class="membership-price">$999</div>
+                    <div class="membership-period">per month</div>
+                    <ul class="membership-features">
+                        <li>Everything in Developer</li>
+                        <li>Dedicated team support</li>
+                        <li>Custom project development</li>
+                        <li>White-label solutions</li>
+                        <li>API access</li>
+                        <li>24/7 priority support</li>
+                    </ul>
+                    <button class="membership-btn">Contact Us</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SERVICES - CURVED BOXES -->
+    <section class="services" id="services">
+        <div class="container">
+            <div class="section-header fade-in-up">
+                <div class="section-badge">[ SERVICES ]</div>
+                <h2 class="section-title">What We Build</h2>
+            </div>
+            
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-icon">🌐</div>
+                    <h3 class="service-title">Web Development</h3>
+                    <p class="service-description">Full-stack applications with modern frameworks.</p>
+                    <ul class="service-features">
+                        <li>React, Vue, Angular</li>
+                        <li>Node.js, Python, Java</li>
+                        <li>PWA & Real-time apps</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">📱</div>
+                    <h3 class="service-title">App Development</h3>
+                    <p class="service-description">Native and cross-platform apps.</p>
+                    <ul class="service-features">
+                        <li>React Native & Flutter</li>
+                        <li>iOS & Android</li>
+                        <li>App Store optimization</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🤖</div>
+                    <h3 class="service-title">AI/ML Solutions</h3>
+                    <p class="service-description">Intelligent systems powered by AI.</p>
+                    <ul class="service-features">
+                        <li>Computer Vision & NLP</li>
+                        <li>Predictive Analytics</li>
+                        <li>Deep Learning</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🔗</div>
+                    <h3 class="service-title">Blockchain</h3>
+                    <p class="service-description">Decentralized applications.</p>
+                    <ul class="service-features">
+                        <li>Smart Contracts</li>
+                        <li>DeFi & NFT</li>
+                        <li>Web3 Integration</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">☁️</div>
+                    <h3 class="service-title">Cloud Solutions</h3>
+                    <p class="service-description">Scalable cloud infrastructure.</p>
+                    <ul class="service-features">
+                        <li>AWS, Azure, GCP</li>
+                        <li>Serverless Architecture</li>
+                        <li>Cloud Migration</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🔒</div>
+                    <h3 class="service-title">Cybersecurity</h3>
+                    <p class="service-description">Enterprise-grade security solutions.</p>
+                    <ul class="service-features">
+                        <li>Penetration Testing</li>
+                        <li>Security Audits</li>
+                        <li>Compliance & GDPR</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">📊</div>
+                    <h3 class="service-title">Data Analytics</h3>
+                    <p class="service-description">Transform data into insights.</p>
+                    <ul class="service-features">
+                        <li>Business Intelligence</li>
+                        <li>Data Visualization</li>
+                        <li>Big Data Processing</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🎨</div>
+                    <h3 class="service-title">UI/UX Design</h3>
+                    <p class="service-description">Beautiful, intuitive interfaces.</p>
+                    <ul class="service-features">
+                        <li>User Research</li>
+                        <li>Prototyping & Testing</li>
+                        <li>Design Systems</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🚀</div>
+                    <h3 class="service-title">DevOps & CI/CD</h3>
+                    <p class="service-description">Automated deployment pipelines.</p>
+                    <ul class="service-features">
+                        <li>Docker & Kubernetes</li>
+                        <li>Jenkins, GitLab CI</li>
+                        <li>Infrastructure as Code</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🎮</div>
+                    <h3 class="service-title">Game Development</h3>
+                    <p class="service-description">Immersive gaming experiences.</p>
+                    <ul class="service-features">
+                        <li>Unity & Unreal Engine</li>
+                        <li>2D/3D Game Design</li>
+                        <li>Multiplayer Systems</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🛒</div>
+                    <h3 class="service-title">E-Commerce</h3>
+                    <p class="service-description">Complete online store solutions.</p>
+                    <ul class="service-features">
+                        <li>Shopify, WooCommerce</li>
+                        <li>Payment Integration</li>
+                        <li>Inventory Management</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🔍</div>
+                    <h3 class="service-title">SEO & Marketing</h3>
+                    <p class="service-description">Digital marketing excellence.</p>
+                    <ul class="service-features">
+                        <li>Search Engine Optimization</li>
+                        <li>Social Media Marketing</li>
+                        <li>Content Strategy</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROJECTS SECTION -->
+    <section class="projects" id="projects">
+        <div class="container">
+            <div class="section-header fade-in-up">
+                <div class="section-badge">[ OUR_PROJECTS ]</div>
+                <h2 class="section-title">Featured Projects</h2>
+            </div>
+            
+            <!-- AUTO-SCROLLING CAROUSEL -->
+            <div class="projects-carousel-wrapper">
+                <div class="projects-carousel" id="projectsCarousel">
+                    <!-- Project 1 -->
+                    <div class="project-card">
+                        <div class="project-icon">💳</div>
+                        <h3 class="project-title">FinPay Pro</h3>
+                        <p class="project-description">Digital wallet app processing $100M+ monthly transactions with AI fraud detection.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">React Native</span>
+                            <span class="tech-tag">Node.js</span>
+                            <span class="tech-tag">TensorFlow</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 2 -->
+                    <div class="project-card">
+                        <div class="project-icon">🏥</div>
+                        <h3 class="project-title">HealthChain</h3>
+                        <p class="project-description">Blockchain-based medical records system serving 500+ hospitals globally.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Ethereum</span>
+                            <span class="tech-tag">Solidity</span>
+                            <span class="tech-tag">IPFS</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 3 -->
+                    <div class="project-card">
+                        <div class="project-icon">🎓</div>
+                        <h3 class="project-title">EduTech AI</h3>
+                        <p class="project-description">Personalized learning platform with 2M students using adaptive AI algorithms.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Python</span>
+                            <span class="tech-tag">PyTorch</span>
+                            <span class="tech-tag">React</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 4 -->
+                    <div class="project-card">
+                        <div class="project-icon">🛡️</div>
+                        <h3 class="project-title">SecureVault</h3>
+                        <p class="project-description">Enterprise password manager with zero-knowledge encryption for 10K+ companies.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">AES-256</span>
+                            <span class="tech-tag">Go</span>
+                            <span class="tech-tag">PostgreSQL</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 5 -->
+                    <div class="project-card">
+                        <div class="project-icon">🚗</div>
+                        <h3 class="project-title">RideShare Plus</h3>
+                        <p class="project-description">Real-time ride-sharing app with 5M rides completed, AI route optimization.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Flutter</span>
+                            <span class="tech-tag">Firebase</span>
+                            <span class="tech-tag">Google Maps</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 6 -->
+                    <div class="project-card">
+                        <div class="project-icon">📦</div>
+                        <h3 class="project-title">LogiTrack</h3>
+                        <p class="project-description">Supply chain management system tracking 100K+ shipments daily with IoT.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">IoT</span>
+                            <span class="tech-tag">MongoDB</span>
+                            <span class="tech-tag">Docker</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 7 -->
+                    <div class="project-card">
+                        <div class="project-icon">🎵</div>
+                        <h3 class="project-title">MusicStream AI</h3>
+                        <p class="project-description">Music streaming platform with ML-powered recommendations, 10M users.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">React</span>
+                            <span class="tech-tag">GraphQL</span>
+                            <span class="tech-tag">ML</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 8 -->
+                    <div class="project-card">
+                        <div class="project-icon">🏠</div>
+                        <h3 class="project-title">SmartHome Hub</h3>
+                        <p class="project-description">IoT home automation system controlling 50K+ smart homes worldwide.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">AWS IoT</span>
+                            <span class="tech-tag">Python</span>
+                            <span class="tech-tag">MQTT</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 9 -->
+                    <div class="project-card">
+                        <div class="project-icon">💼</div>
+                        <h3 class="project-title">JobMatch Pro</h3>
+                        <p class="project-description">AI-powered job matching platform connecting 1M+ candidates with employers.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">NLP</span>
+                            <span class="tech-tag">Vue.js</span>
+                            <span class="tech-tag">Redis</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 10 -->
+                    <div class="project-card">
+                        <div class="project-icon">🌱</div>
+                        <h3 class="project-title">FarmTech IoT</h3>
+                        <p class="project-description">Smart agriculture platform optimizing crop yield for 5K+ farms using sensors.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">IoT</span>
+                            <span class="tech-tag">AI</span>
+                            <span class="tech-tag">Cloud</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Duplicate for seamless loop -->
+                    <div class="project-card">
+                        <div class="project-icon">💳</div>
+                        <h3 class="project-title">FinPay Pro</h3>
+                        <p class="project-description">Digital wallet app processing $100M+ monthly transactions with AI fraud detection.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">React Native</span>
+                            <span class="tech-tag">Node.js</span>
+                            <span class="tech-tag">TensorFlow</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">🏥</div>
+                        <h3 class="project-title">HealthChain</h3>
+                        <p class="project-description">Blockchain-based medical records system serving 500+ hospitals globally.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Ethereum</span>
+                            <span class="tech-tag">Solidity</span>
+                            <span class="tech-tag">IPFS</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">🎓</div>
+                        <h3 class="project-title">EduTech AI</h3>
+                        <p class="project-description">Personalized learning platform with 2M students using adaptive AI algorithms.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Python</span>
+                            <span class="tech-tag">PyTorch</span>
+                            <span class="tech-tag">React</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">🛡️</div>
+                        <h3 class="project-title">SecureVault</h3>
+                        <p class="project-description">Enterprise password manager with zero-knowledge encryption for 10K+ companies.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">AES-256</span>
+                            <span class="tech-tag">Go</span>
+                            <span class="tech-tag">PostgreSQL</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">🚗</div>
+                        <h3 class="project-title">RideShare Plus</h3>
+                        <p class="project-description">Real-time ride-sharing app with 5M rides completed, AI route optimization.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Flutter</span>
+                            <span class="tech-tag">Firebase</span>
+                            <span class="tech-tag">Google Maps</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">📦</div>
+                        <h3 class="project-title">LogiTrack</h3>
+                        <p class="project-description">Supply chain management system tracking 100K+ shipments daily with IoT.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">IoT</span>
+                            <span class="tech-tag">MongoDB</span>
+                            <span class="tech-tag">Docker</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">🎵</div>
+                        <h3 class="project-title">MusicStream AI</h3>
+                        <p class="project-description">Music streaming platform with ML-powered recommendations, 10M users.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">React</span>
+                            <span class="tech-tag">GraphQL</span>
+                            <span class="tech-tag">ML</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">🏠</div>
+                        <h3 class="project-title">SmartHome Hub</h3>
+                        <p class="project-description">IoT home automation system controlling 50K+ smart homes worldwide.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">AWS IoT</span>
+                            <span class="tech-tag">Python</span>
+                            <span class="tech-tag">MQTT</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">💼</div>
+                        <h3 class="project-title">JobMatch Pro</h3>
+                        <p class="project-description">AI-powered job matching platform connecting 1M+ candidates with employers.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">NLP</span>
+                            <span class="tech-tag">Vue.js</span>
+                            <span class="tech-tag">Redis</span>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card">
+                        <div class="project-icon">🌱</div>
+                        <h3 class="project-title">FarmTech IoT</h3>
+                        <p class="project-description">Smart agriculture platform optimizing crop yield for 5K+ farms using sensors.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">IoT</span>
+                            <span class="tech-tag">AI</span>
+                            <span class="tech-tag">Cloud</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- MORE PROJECTS SECTION -->
+            <div class="more-projects-container">
+                <button class="explore-btn" id="exploreBtn">Explore More Projects</button>
+                
+                <div class="more-projects-grid" id="moreProjects">
+                    <!-- Project 11 -->
+                    <div class="project-card">
+                        <div class="project-icon">🎯</div>
+                        <h3 class="project-title">AdTarget AI</h3>
+                        <p class="project-description">Programmatic advertising platform using ML for 99% targeting accuracy.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">TensorFlow</span>
+                            <span class="tech-tag">BigQuery</span>
+                            <span class="tech-tag">React</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 12 -->
+                    <div class="project-card">
+                        <div class="project-icon">🍕</div>
+                        <h3 class="project-title">FoodDelivery Pro</h3>
+                        <p class="project-description">Food ordering app with 500K orders daily, real-time tracking system.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Flutter</span>
+                            <span class="tech-tag">Microservices</span>
+                            <span class="tech-tag">Kafka</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 13 -->
+                    <div class="project-card">
+                        <div class="project-icon">💬</div>
+                        <h3 class="project-title">ChatConnect</h3>
+                        <p class="project-description">Enterprise messaging platform with end-to-end encryption, 100K teams.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">WebRTC</span>
+                            <span class="tech-tag">Socket.io</span>
+                            <span class="tech-tag">Vue</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 14 -->
+                    <div class="project-card">
+                        <div class="project-icon">📸</div>
+                        <h3 class="project-title">PhotoAI Editor</h3>
+                        <p class="project-description">AI-powered photo editing app with 50M downloads, auto-enhancement.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">OpenCV</span>
+                            <span class="tech-tag">React Native</span>
+                            <span class="tech-tag">ML</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 15 -->
+                    <div class="project-card">
+                        <div class="project-icon">⚡</div>
+                        <h3 class="project-title">EnergyGrid AI</h3>
+                        <p class="project-description">Smart grid management system optimizing power distribution for cities.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">IoT</span>
+                            <span class="tech-tag">ML</span>
+                            <span class="tech-tag">Real-time</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 16 -->
+                    <div class="project-card">
+                        <div class="project-icon">🏋️</div>
+                        <h3 class="project-title">FitTrack Pro</h3>
+                        <p class="project-description">Fitness tracking app with AI trainer, 3M active users worldwide.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Swift</span>
+                            <span class="tech-tag">CoreML</span>
+                            <span class="tech-tag">HealthKit</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 17 -->
+                    <div class="project-card">
+                        <div class="project-icon">🔐</div>
+                        <h3 class="project-title">AuthShield</h3>
+                        <p class="project-description">Multi-factor authentication service protecting 50M user accounts.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">OAuth</span>
+                            <span class="tech-tag">TOTP</span>
+                            <span class="tech-tag">Biometric</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 18 -->
+                    <div class="project-card">
+                        <div class="project-icon">🌐</div>
+                        <h3 class="project-title">TranslateLive</h3>
+                        <p class="project-description">Real-time language translation supporting 100+ languages with NLP.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">NLP</span>
+                            <span class="tech-tag">Transformer</span>
+                            <span class="tech-tag">WebSocket</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 19 -->
+                    <div class="project-card">
+                        <div class="project-icon">🎪</div>
+                        <h3 class="project-title">EventHub</h3>
+                        <p class="project-description">Event management platform hosting 10K+ events monthly with ticketing.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Angular</span>
+                            <span class="tech-tag">Stripe</span>
+                            <span class="tech-tag">QR Codes</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 20 -->
+                    <div class="project-card">
+                        <div class="project-icon">🚁</div>
+                        <h3 class="project-title">DroneTrack</h3>
+                        <p class="project-description">Drone fleet management system for commercial deliveries and surveillance.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">GPS</span>
+                            <span class="tech-tag">Computer Vision</span>
+                            <span class="tech-tag">5G</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 21 -->
+                    <div class="project-card">
+                        <div class="project-icon">📚</div>
+                        <h3 class="project-title">LibraryCloud</h3>
+                        <p class="project-description">Digital library platform with 1M+ books, AI-powered recommendations.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">React</span>
+                            <span class="tech-tag">Elasticsearch</span>
+                            <span class="tech-tag">S3</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 22 -->
+                    <div class="project-card">
+                        <div class="project-icon">🎬</div>
+                        <h3 class="project-title">StreamFlix</h3>
+                        <p class="project-description">Video streaming platform with 20M subscribers, adaptive bitrate streaming.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">HLS</span>
+                            <span class="tech-tag">CDN</span>
+                            <span class="tech-tag">React</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 23 -->
+                    <div class="project-card">
+                        <div class="project-icon">🏦</div>
+                        <h3 class="project-title">BankCore API</h3>
+                        <p class="project-description">Core banking system API serving 100+ financial institutions globally.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Java</span>
+                            <span class="tech-tag">Spring Boot</span>
+                            <span class="tech-tag">Oracle</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 24 -->
+                    <div class="project-card">
+                        <div class="project-icon">🌦️</div>
+                        <h3 class="project-title">WeatherPro AI</h3>
+                        <p class="project-description">Hyper-local weather forecasting with 95% accuracy using ML models.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">ML</span>
+                            <span class="tech-tag">Satellite Data</span>
+                            <span class="tech-tag">APIs</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 25 -->
+                    <div class="project-card">
+                        <div class="project-icon">🛍️</div>
+                        <h3 class="project-title">ShopSmart AR</h3>
+                        <p class="project-description">Augmented reality shopping app with virtual try-on for fashion.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">ARKit</span>
+                            <span class="tech-tag">Unity</span>
+                            <span class="tech-tag">3D Models</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 26 -->
+                    <div class="project-card">
+                        <div class="project-icon">🚀</div>
+                        <h3 class="project-title">SpaceTech Data</h3>
+                        <p class="project-description">Satellite data processing platform for earth observation analytics.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">GIS</span>
+                            <span class="tech-tag">Python</span>
+                            <span class="tech-tag">Big Data</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 27 -->
+                    <div class="project-card">
+                        <div class="project-icon">🎓</div>
+                        <h3 class="project-title">QuizMaster Live</h3>
+                        <p class="project-description">Interactive quiz platform for educational institutions, 500K students.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">WebSocket</span>
+                            <span class="tech-tag">Vue.js</span>
+                            <span class="tech-tag">Redis</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 28 -->
+                    <div class="project-card">
+                        <div class="project-icon">🔊</div>
+                        <h3 class="project-title">PodcastHub</h3>
+                        <p class="project-description">Podcast hosting and distribution platform with 100K creators.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">React</span>
+                            <span class="tech-tag">S3</span>
+                            <span class="tech-tag">RSS</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 29 -->
+                    <div class="project-card">
+                        <div class="project-icon">🏗️</div>
+                        <h3 class="project-title">BuildPlanner 3D</h3>
+                        <p class="project-description">Construction planning software with 3D visualization and BIM integration.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Three.js</span>
+                            <span class="tech-tag">WebGL</span>
+                            <span class="tech-tag">CAD</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Project 30 -->
+                    <div class="project-card">
+                        <div class="project-icon">🌍</div>
+                        <h3 class="project-title">EcoTracker</h3>
+                        <p class="project-description">Carbon footprint tracking app helping 1M users reduce emissions.</p>
+                        <div class="project-tech">
+                            <span class="tech-tag">Flutter</span>
+                            <span class="tech-tag">ML</span>
+                            <span class="tech-tag">Analytics</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TEAM - WITH ALL 6 MEMBERS -->
+    <section id="team">
+        <div class="container">
+            <div class="section-header fade-in-up">
+                <div class="section-badge">[ THE_TEAM ]</div>
+                <h2 class="section-title">Meet The Elite Six</h2>
+            </div>
+            
+            <div class="team-grid">
+                <!-- Member 1: Koushik -->
+                <div class="team-card-container">
+                    <div class="team-card" id="card-1">
+                        <div class="team-card-front">
+                            <div class="team-avatar">
+                                <img src="koushik.jpeg" alt="Koushik">
+                            </div>
+                            <h3 class="team-name">Koushik Barman</h3>
+                            <p class="team-role">FOUNDER & LEADER</p>
+                            <div class="team-skills">
+                                <span class="skill-chip">Python</span>
+                                <span class="skill-chip">TensorFlow</span>
+                                <span class="skill-chip">PyTorch</span>
+                                <span class="skill-chip">Docker</span>
+                                <span class="skill-chip">AWS</span>
+                                <span class="skill-chip">PostgreSQL</span>
+                            </div>
+                            <p style="margin-top:2rem;font-size:0.85rem;color:var(--text-secondary);">> click to view full profile</p>
+                        </div>
+                        <div class="team-card-back">
+                            <button class="close-btn" onclick="flipCard('card-1')">×</button>
+                            <div class="back-header">
+                                <div class="back-avatar">
+                                    <img src="koushik2.jpeg" alt="Koushik">
+                                </div>
+                                <div>
+                                    <h3 style="color:var(--neon-cyan);font-size:1.3rem;">Koushik Barman</h3>
+                                    <p style="color:var(--neon-pink);font-size:0.85rem;">FOUNDER</p>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Skills</h4>
+                                <div class="team-skills" style="justify-content:flex-start;">
+                                    <span class="skill-chip">Python</span>
+                                    <span class="skill-chip">TensorFlow</span>
+                                    <span class="skill-chip">PyTorch</span>
+                                    <span class="skill-chip">Docker</span>
+                                    <span class="skill-chip">AWS</span>
+                                    <span class="skill-chip">PostgreSQL</span>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Key Projects</h4>
+                                <div class="member-projects">
+                                    <div class="member-project">
+                                        <h5>AI Threat Detector</h5>
+                                        <p>ML-powered security system with 99.7% accuracy, processing 10M+ events daily.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Recommendation Engine</h5>
+                                        <p>Personalization system serving 500K users with deep learning algorithms.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Fraud Detection System</h5>
+                                        <p>Real-time anomaly detection preventing $50M+ fraudulent transactions.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>NLP Chatbot Platform</h5>
+                                        <p>Conversational AI handling 1M+ queries monthly with 95% accuracy.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Member 2: Alok -->
+                <div class="team-card-container">
+                    <div class="team-card" id="card-2">
+                        <div class="team-card-front">
+                            <div class="team-avatar">
+                                <img src="alok.jpeg" alt="Alok">
+                            </div>
+                            <h3 class="team-name">Alok Kuamr</h3>
+                            <p class="team-role">FULL-STACK ARCHITECT</p>
+                            <div class="team-skills">
+                                <span class="skill-chip">React</span>
+                                <span class="skill-chip">Node.js</span>
+                                <span class="skill-chip">MongoDB</span>
+                                <span class="skill-chip">GraphQL</span>
+                                <span class="skill-chip">Redis</span>
+                                <span class="skill-chip">Kubernetes</span>
+                            </div>
+                            <p style="margin-top:2rem;font-size:0.85rem;color:var(--text-secondary);">> click to view full profile</p>
+                        </div>
+                        <div class="team-card-back">
+                            <button class="close-btn" onclick="flipCard('card-2')">×</button>
+                            <div class="back-header">
+                                <div class="back-avatar">
+                                    <img src="alok2.jpeg" alt="Rahul">
+                                </div>
+                                <div>
+                                    <h3 style="color:var(--neon-cyan);font-size:1.3rem;">Alok Kumar</h3>
+                                    <p style="color:var(--neon-pink);font-size:0.85rem;">FULL-STACK ARCHITECT</p>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Skills</h4>
+                                <div class="team-skills" style="justify-content:flex-start;">
+                                    <span class="skill-chip">React</span>
+                                    <span class="skill-chip">Node.js</span>
+                                    <span class="skill-chip">MongoDB</span>
+                                    <span class="skill-chip">GraphQL</span>
+                                    <span class="skill-chip">Redis</span>
+                                    <span class="skill-chip">Kubernetes</span>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Key Projects</h4>
+                                <div class="member-projects">
+                                    <div class="member-project">
+                                        <h5>E-Commerce Platform</h5>
+                                        <p>Scalable marketplace handling 2M+ daily transactions with microservices architecture.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Real-Time Collaboration Tool</h5>
+                                        <p>WebSocket-based app supporting 100K concurrent users with zero latency.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Social Media Analytics Dashboard</h5>
+                                        <p>Data visualization platform processing 50TB monthly with React & D3.js.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Headless CMS Solution</h5>
+                                        <p>GraphQL-powered content system serving 10K+ websites globally.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Member 3: Adi -->
+                <div class="team-card-container">
+                    <div class="team-card" id="card-3">
+                        <div class="team-card-front">
+                            <div class="team-avatar">
+                                <img src="adi.png" alt="Adi">
+                            </div>
+                            <h3 class="team-name">Aditya Raj Sah</h3>
+                            <p class="team-role">BLOCKCHAIN SPECIALIST</p>
+                            <div class="team-skills">
+                                <span class="skill-chip">Solidity</span>
+                                <span class="skill-chip">Ethereum</span>
+                                <span class="skill-chip">Web3.js</span>
+                                <span class="skill-chip">Rust</span>
+                                <span class="skill-chip">IPFS</span>
+                                <span class="skill-chip">Hardhat</span>
+                            </div>
+                            <p style="margin-top:2rem;font-size:0.85rem;color:var(--text-secondary);">> click to view full profile</p>
+                        </div>
+                        <div class="team-card-back">
+                            <button class="close-btn" onclick="flipCard('card-3')">×</button>
+                            <div class="back-header">
+                                <div class="back-avatar">
+                                    <img src="adi2.jpeg" alt="Aditya">
+                                </div>
+                                <div>
+                                    <h3 style="color:var(--neon-cyan);font-size:1.3rem;">Aditya Raj Sah</h3>
+                                    <p style="color:var(--neon-pink);font-size:0.85rem;">BLOCKCHAIN SPECIALIST</p>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Skills</h4>
+                                <div class="team-skills" style="justify-content:flex-start;">
+                                    <span class="skill-chip">Solidity</span>
+                                    <span class="skill-chip">Ethereum</span>
+                                    <span class="skill-chip">Web3.js</span>
+                                    <span class="skill-chip">Rust</span>
+                                    <span class="skill-chip">IPFS</span>
+                                    <span class="skill-chip">Hardhat</span>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Key Projects</h4>
+                                <div class="member-projects">
+                                    <div class="member-project">
+                                        <h5>DeFi Lending Protocol</h5>
+                                        <p>Smart contract platform managing $100M+ in total value locked (TVL).</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>NFT Marketplace</h5>
+                                        <p>Decentralized marketplace with 50K+ users and $5M trading volume.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>DAO Governance System</h5>
+                                        <p>Voting platform for 20+ DAOs with on-chain proposal execution.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Cross-Chain Bridge</h5>
+                                        <p>Multi-chain asset transfer protocol supporting 8 blockchains.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Member 4: Srija -->
+                <div class="team-card-container">
+                    <div class="team-card" id="card-4">
+                        <div class="team-card-front">
+                            <div class="team-avatar">
+                                <img src="srija.jpeg" alt="Srija Shyam">
+                            </div>
+                            <h3 class="team-name">Srija Shyam</h3>
+                            <p class="team-role">CYBERSECURITY EXPERT</p>
+                            <div class="team-skills">
+                                <span class="skill-chip">Penetration Testing</span>
+                                <span class="skill-chip">Kali Linux</span>
+                                <span class="skill-chip">Wireshark</span>
+                                <span class="skill-chip">Metasploit</span>
+                                <span class="skill-chip">OWASP</span>
+                                <span class="skill-chip">Cryptography</span>
+                            </div>
+                            <p style="margin-top:2rem;font-size:0.85rem;color:var(--text-secondary);">> click to view full profile</p>
+                        </div>
+                        <div class="team-card-back">
+                            <button class="close-btn" onclick="flipCard('card-4')">×</button>
+                            <div class="back-header">
+                                <div class="back-avatar">
+                                    <img src="srija2.jpeg" alt="Srija Shyam">
+                                </div>
+                                <div>
+                                    <h3 style="color:var(--neon-cyan);font-size:1.3rem;">Vikram Singh</h3>
+                                    <p style="color:var(--neon-pink);font-size:0.85rem;">CYBERSECURITY EXPERT</p>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Skills</h4>
+                                <div class="team-skills" style="justify-content:flex-start;">
+                                    <span class="skill-chip">Penetration Testing</span>
+                                    <span class="skill-chip">Kali Linux</span>
+                                    <span class="skill-chip">Wireshark</span>
+                                    <span class="skill-chip">Metasploit</span>
+                                    <span class="skill-chip">OWASP</span>
+                                    <span class="skill-chip">Cryptography</span>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Key Projects</h4>
+                                <div class="member-projects">
+                                    <div class="member-project">
+                                        <h5>Enterprise Security Audit</h5>
+                                        <p>Comprehensive penetration testing for Fortune 500 companies, identifying 200+ vulnerabilities.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Zero-Trust Architecture</h5>
+                                        <p>Implemented security framework protecting 50K+ endpoints across global network.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Incident Response Platform</h5>
+                                        <p>Automated threat detection system reducing breach response time by 80%.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Secure Communication App</h5>
+                                        <p>End-to-end encrypted messaging platform with military-grade encryption.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Member 5: Simran -->
+                <div class="team-card-container">
+                    <div class="team-card" id="card-5">
+                        <div class="team-card-front">
+                            <div class="team-avatar">
+                                <img src="simran.jpeg" alt="Simran Soni">
+                            </div>
+                            <h3 class="team-name">Simran Soni</h3>
+                            <p class="team-role">DEVOPS ARCHITECT</p>
+                            <div class="team-skills">
+                                <span class="skill-chip">Docker</span>
+                                <span class="skill-chip">Kubernetes</span>
+                                <span class="skill-chip">Jenkins</span>
+                                <span class="skill-chip">Terraform</span>
+                                <span class="skill-chip">AWS</span>
+                                <span class="skill-chip">Ansible</span>
+                            </div>
+                            <p style="margin-top:2rem;font-size:0.85rem;color:var(--text-secondary);">> click to view full profile</p>
+                        </div>
+                        <div class="team-card-back">
+                            <button class="close-btn" onclick="flipCard('card-5')">×</button>
+                            <div class="back-header">
+                                <div class="back-avatar">
+                                    <img src="simran2.jpeg" alt="Simran Soni">
+                                </div>
+                                <div>
+                                    <h3 style="color:var(--neon-cyan);font-size:1.3rem;">Simran Soni</h3>
+                                    <p style="color:var(--neon-pink);font-size:0.85rem;">DEVOPS ARCHITECT</p>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Skills</h4>
+                                <div class="team-skills" style="justify-content:flex-start;">
+                                    <span class="skill-chip">Docker</span>
+                                    <span class="skill-chip">Kubernetes</span>
+                                    <span class="skill-chip">Jenkins</span>
+                                    <span class="skill-chip">Terraform</span>
+                                    <span class="skill-chip">AWS</span>
+                                    <span class="skill-chip">Ansible</span>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Key Projects</h4>
+                                <div class="member-projects">
+                                    <div class="member-project">
+                                        <h5>CI/CD Pipeline Automation</h5>
+                                        <p>Streamlined deployment process reducing release time from days to hours.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Multi-Cloud Infrastructure</h5>
+                                        <p>Hybrid cloud architecture across AWS, Azure, and GCP serving 10M users.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Auto-Scaling System</h5>
+                                        <p>Kubernetes-based infrastructure handling 1000% traffic spikes seamlessly.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Monitoring Dashboard</h5>
+                                        <p>Real-time observability platform with Prometheus & Grafana for 500+ services.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Member 6: Trisha -->
+                <div class="team-card-container">
+                    <div class="team-card" id="card-6">
+                        <div class="team-card-front">
+                            <div class="team-avatar">
+                                <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&h=500&fit=crop" alt="Trisha Dey">
+                            </div>
+                            <h3 class="team-name">Rohan Kumar</h3>
+                            <p class="team-role">MOBILE DEV LEAD</p>
+                            <div class="team-skills">
+                                <span class="skill-chip">React Native</span>
+                                <span class="skill-chip">Flutter</span>
+                                <span class="skill-chip">Swift</span>
+                                <span class="skill-chip">Kotlin</span>
+                                <span class="skill-chip">Firebase</span>
+                                <span class="skill-chip">GraphQL</span>
+                            </div>
+                            <p style="margin-top:2rem;font-size:0.85rem;color:var(--text-secondary);">> click to view full profile</p>
+                        </div>
+                        <div class="team-card-back">
+                            <button class="close-btn" onclick="flipCard('card-6')">×</button>
+                            <div class="back-header">
+                                <div class="back-avatar">
+                                    <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&h=500&fit=crop" alt="Trisha Dey">
+                                </div>
+                                <div>
+                                    <h3 style="color:var(--neon-cyan);font-size:1.3rem;">Trisha Dey</h3>
+                                    <p style="color:var(--neon-pink);font-size:0.85rem;">MOBILE DEV LEAD</p>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Skills</h4>
+                                <div class="team-skills" style="justify-content:flex-start;">
+                                    <span class="skill-chip">React Native</span>
+                                    <span class="skill-chip">Flutter</span>
+                                    <span class="skill-chip">Swift</span>
+                                    <span class="skill-chip">Kotlin</span>
+                                    <span class="skill-chip">Firebase</span>
+                                    <span class="skill-chip">GraphQL</span>
+                                </div>
+                            </div>
+                            <div class="back-section">
+                                <h4>// Key Projects</h4>
+                                <div class="member-projects">
+                                    <div class="member-project">
+                                        <h5>Fintech Super App</h5>
+                                        <p>Banking app with 5M+ downloads featuring payments, investing, and loans.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Health & Fitness Tracker</h5>
+                                        <p>AI-powered wellness app with 2M active users and 4.8★ rating.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>Social Shopping Platform</h5>
+                                        <p>E-commerce app combining social features with live shopping, $20M GMV.</p>
+                                    </div>
+                                    <div class="member-project">
+                                        <h5>AR Navigation App</h5>
+                                        <p>Augmented reality-based indoor navigation system for malls and airports.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- JOIN US - WITH PHONE NUMBER -->
+    <section class="join-us" id="join">
+        <div class="container">
+            <div class="join-content">
+                <div class="join-text">
+                    <h2>Join Our Elite Team</h2>
+                    <p style="font-size:1.3rem;color:var(--text-secondary);line-height:1.8;">Be part of something extraordinary.</p>
+                </div>
+                
+                <div class="join-form">
+                    <h3 style="font-size:2rem;color:var(--neon-pink);margin-bottom:2rem;text-align:center;">Apply Now</h3>
+                    <form action="https://formsubmit.co/barmankoushik222@gmail.com" method="POST">
+                        <input type="hidden" name="_subject" value="New Application from HackPhilanthropy">
+                        <input type="hidden" name="_captcha" value="false">
+                        
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" name="name" placeholder="John Doe" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" name="email" placeholder="john@example.com" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Phone Number (with country code)</label>
+                            <input type="tel" name="phone" placeholder="+91 1234567890 or +1 1234567890" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Country</label>
+                            <select name="country" required>
+                                <option value="">Select Country</option>
+                                <option value="Afghanistan +93">🇦🇫 Afghanistan (+93)</option>
+                                <option value="Albania +355">🇦🇱 Albania (+355)</option>
+                                <option value="Algeria +213">🇩🇿 Algeria (+213)</option>
+                                <option value="Argentina +54">🇦🇷 Argentina (+54)</option>
+                                <option value="Australia +61">🇦🇺 Australia (+61)</option>
+                                <option value="Austria +43">🇦🇹 Austria (+43)</option>
+                                <option value="Bangladesh +880">🇧🇩 Bangladesh (+880)</option>
+                                <option value="Belgium +32">🇧🇪 Belgium (+32)</option>
+                                <option value="Brazil +55">🇧🇷 Brazil (+55)</option>
+                                <option value="Canada +1">🇨🇦 Canada (+1)</option>
+                                <option value="China +86">🇨🇳 China (+86)</option>
+                                <option value="Denmark +45">🇩🇰 Denmark (+45)</option>
+                                <option value="Egypt +20">🇪🇬 Egypt (+20)</option>
+                                <option value="Finland +358">🇫🇮 Finland (+358)</option>
+                                <option value="France +33">🇫🇷 France (+33)</option>
+                                <option value="Germany +49">🇩🇪 Germany (+49)</option>
+                                <option value="Greece +30">🇬🇷 Greece (+30)</option>
+                                <option value="Hong Kong +852">🇭🇰 Hong Kong (+852)</option>
+                                <option value="India +91" selected>🇮🇳 India (+91)</option>
+                                <option value="Indonesia +62">🇮🇩 Indonesia (+62)</option>
+                                <option value="Ireland +353">🇮🇪 Ireland (+353)</option>
+                                <option value="Israel +972">🇮🇱 Israel (+972)</option>
+                                <option value="Italy +39">🇮🇹 Italy (+39)</option>
+                                <option value="Japan +81">🇯🇵 Japan (+81)</option>
+                                <option value="Malaysia +60">🇲🇾 Malaysia (+60)</option>
+                                <option value="Mexico +52">🇲🇽 Mexico (+52)</option>
+                                <option value="Netherlands +31">🇳🇱 Netherlands (+31)</option>
+                                <option value="New Zealand +64">🇳🇿 New Zealand (+64)</option>
+                                <option value="Nigeria +234">🇳🇬 Nigeria (+234)</option>
+                                <option value="Norway +47">🇳🇴 Norway (+47)</option>
+                                <option value="Pakistan +92">🇵🇰 Pakistan (+92)</option>
+                                <option value="Philippines +63">🇵🇭 Philippines (+63)</option>
+                                <option value="Poland +48">🇵🇱 Poland (+48)</option>
+                                <option value="Portugal +351">🇵🇹 Portugal (+351)</option>
+                                <option value="Russia +7">🇷🇺 Russia (+7)</option>
+                                <option value="Saudi Arabia +966">🇸🇦 Saudi Arabia (+966)</option>
+                                <option value="Singapore +65">🇸🇬 Singapore (+65)</option>
+                                <option value="South Africa +27">🇿🇦 South Africa (+27)</option>
+                                <option value="South Korea +82">🇰🇷 South Korea (+82)</option>
+                                <option value="Spain +34">🇪🇸 Spain (+34)</option>
+                                <option value="Sweden +46">🇸🇪 Sweden (+46)</option>
+                                <option value="Switzerland +41">🇨🇭 Switzerland (+41)</option>
+                                <option value="Thailand +66">🇹🇭 Thailand (+66)</option>
+                                <option value="Turkey +90">🇹🇷 Turkey (+90)</option>
+                                <option value="UAE +971">🇦🇪 UAE (+971)</option>
+                                <option value="UK +44">🇬🇧 United Kingdom (+44)</option>
+                                <option value="USA +1">🇺🇸 United States (+1)</option>
+                                <option value="Vietnam +84">🇻🇳 Vietnam (+84)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Address</label>
+                            <textarea name="address" placeholder="Your complete address" rows="3" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Role</label>
+                            <select name="role" required>
+                                <option value="">Select Role</option>
+                                <option>Full-Stack Developer</option>
+                                <option>AI/ML Engineer</option>
+                                <option>Blockchain Developer</option>
+                                <option>DevOps Engineer</option>
+                                <option>UI/UX Designer</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Message</label>
+                            <textarea name="message" placeholder="Tell us about yourself..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="submit-btn">Submit Application</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ - EXTENDED -->
+    <section class="faq" id="faq">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-badge">[ FAQ ]</div>
+                <h2 class="section-title">Frequently Asked Questions</h2>
+            </div>
+            
+            <div class="faq-container">
+                <div class="faq-item">
+                    <div class="faq-question"><span>What services do you offer?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">We offer Web Development, Mobile Apps, AI/ML, Blockchain, Cybersecurity, and Cloud Solutions.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>How experienced is your team?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">6+ years collective experience with 24+ successful projects.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>What is your development process?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">Agile methodology with 2-week sprints: Discovery, Design, Development, Testing, Deployment.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>Do you provide ongoing support?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">Yes! Comprehensive maintenance packages with 24/7 monitoring and support.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>What technologies do you specialize in?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">React, Vue, Node.js, Python, TensorFlow, Solidity, AWS, Kubernetes, and more.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>Can you work with our existing team?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">Absolutely! We integrate seamlessly with existing teams and workflows.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>What is your pricing model?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">Flexible pricing: fixed-price projects, hourly rates, and monthly retainers.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>Do you sign NDAs?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">Yes, we sign NDAs and ensure all intellectual property rights belong to you.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>What industries do you serve?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">Fintech, healthcare, e-commerce, education, blockchain, and more.</div></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question"><span>How do I get started?</span><span class="faq-icon">+</span></div>
+                    <div class="faq-answer"><div class="faq-answer-content">Contact us through the form above or email us directly. We'll schedule a free consultation.</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER - WITH ALL SOCIAL MEDIA -->
+    <footer>
+        <div class="footer-content">
+            <div>
+                <h3 style="font-size:1.5rem;color:var(--neon-cyan);margin-bottom:1.5rem;">HACKPHILANTHROPY</h3>
+                <p style="color:var(--text-secondary);">Building the digital future with code and innovation.</p>
+                <div class="social-links">
+                    <a href="https://instagram.com/hackphilanthropy" class="social-icon" title="Instagram">📷</a>
+                    <a href="https://facebook.com/hackphilanthropy" class="social-icon" title="Facebook">📘</a>
+                    <a href="https://github.com/hackphilanthropy" class="social-icon" title="GitHub">💻</a>
+                    <a href="https://linkedin.com/company/hackphilanthropy" class="social-icon" title="LinkedIn">💼</a>
+                    <a href="https://youtube.com/@hackphilanthropy" class="social-icon" title="YouTube">📹</a>
+                    <a href="https://twitter.com/hackphilantropy" class="social-icon" title="Twitter">🐦</a>
+                    <a href="mailto:barmankoushik222@gmail.com" class="social-icon" title="Email">✉️</a>
+                </div>
+            </div>
+        </div>
+        <div style="max-width:1400px;margin:0 auto;padding-top:2rem;border-top:1px solid rgba(255,255,255,0.1);text-align:center;color:var(--text-secondary);">
+            <p>&copy; 2026 HACKPHILANTHROPY // Built with 💚</p>
+        </div>
+    </footer>
+
+    <script>
+        // LOADING SCREEN
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('hidden');
+            }, 2500);
+        });
+        
+        // MAGNETIC CURSOR
+        const cursor = document.querySelector('.cursor-magnetic');
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+        const magneticElements = [];
+        
+        // Track mouse position
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+        
+        // Animate cursor with smooth following
+        function animateCursor() {
+            // Smooth cursor following
+            const dx = mouseX - cursorX;
+            const dy = mouseY - cursorY;
+            cursorX += dx * 0.15;
+            cursorY += dy * 0.15;
+            
+            // Check for nearby magnetic elements
+            let attracted = false;
+            const magneticRange = 80;
+            
+            magneticElements.forEach(el => {
+                const rect = el.getBoundingClientRect();
+                const elCenterX = rect.left + rect.width / 2;
+                const elCenterY = rect.top + rect.height / 2;
+                
+                const distance = Math.sqrt(
+                    Math.pow(mouseX - elCenterX, 2) + 
+                    Math.pow(mouseY - elCenterY, 2)
+                );
+                
+                if (distance < magneticRange) {
+                    // Magnetic pull effect
+                    const pullStrength = 1 - (distance / magneticRange);
+                    const pullX = (elCenterX - mouseX) * pullStrength * 0.3;
+                    const pullY = (elCenterY - mouseY) * pullStrength * 0.3;
+                    
+                    cursorX += pullX;
+                    cursorY += pullY;
+                    attracted = true;
+                }
+            });
+            
+            cursor.style.left = cursorX + 'px';
+            cursor.style.top = cursorY + 'px';
+            
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+        
+        // Add magnetic effect to interactive elements
+        document.querySelectorAll('a, button, .faq-question, .service-card, .team-card-front, .why-card, .membership-card').forEach(el => {
+            magneticElements.push(el);
+            
+            el.addEventListener('mouseenter', () => {
+                cursor.classList.add('hover');
+            });
+            
+            el.addEventListener('mouseleave', () => {
+                cursor.classList.remove('hover');
+            });
+        });
+        
+        
+        // SPOTLIGHT MAGNIFIER
+        const spotlightContainer = document.getElementById('spotlightContainer');
+        const spotlightHacker = document.getElementById('spotlightHacker');
+        
+        if (spotlightContainer && spotlightHacker) {
+            spotlightContainer.addEventListener('mousemove', (e) => {
+                const rect = spotlightContainer.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                spotlightHacker.style.clipPath = `circle(100px at ${x}px ${y}px)`;
+            });
+            
+            spotlightContainer.addEventListener('mouseleave', () => {
+                spotlightHacker.style.clipPath = 'circle(0px at 50% 50%)';
+            });
+        }
+        
+        // PARTICLES
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const particles = [];
+        for (let i = 0; i < 40; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                size: Math.random() * 2
+            });
+        }
+        
+        function drawParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(0, 240, 255, 0.5)';
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+            });
+            requestAnimationFrame(drawParticles);
+        }
+        drawParticles();
+        
+        // TEAM FLIP
+        function flipCard(id) {
+            document.getElementById(id).classList.toggle('flipped');
+        }
+        
+        document.querySelectorAll('.team-card-front').forEach((front, i) => {
+            front.addEventListener('click', () => flipCard(`card-${i + 1}`));
+        });
+        
+        // AUTO FLIP BACK when mouse leaves the team card container
+        document.querySelectorAll('.team-card-container').forEach((container, i) => {
+            container.addEventListener('mouseleave', () => {
+                const card = document.getElementById(`card-${i + 1}`);
+                if (card && card.classList.contains('flipped')) {
+                    card.classList.remove('flipped');
+                }
+            });
+        });
+        
+        // NAVIGATION SCROLL
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            if (navbar) {
+                navbar.classList.toggle('scrolled', window.scrollY > 100);
+            }
+        });
+        
+        // SMOOTH SCROLL FOR NAVIGATION
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                
+                if (targetElement) {
+                    const navHeight = document.getElementById('navbar').offsetHeight;
+                    const targetPosition = targetElement.offsetTop - navHeight - 20;
+                    
+                    window.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                    
+                    // Update active link
+                    document.querySelectorAll('.nav-links a').forEach(link => {
+                        link.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                }
+            });
+        });
+        
+        // SCROLL ANIMATIONS
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('visible');
+            });
+        }, { threshold: 0.1 });
+        
+        document.querySelectorAll('.fade-in-up, .fade-in-left').forEach(el => {
+            observer.observe(el);
+        });
+        
+        // ACTIVE SECTION HIGHLIGHTING ON SCROLL
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('.nav-links a[href^="#"]');
+        
+        function highlightNavOnScroll() {
+            const scrollPosition = window.scrollY + 150;
+            
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.offsetHeight;
+                const sectionId = section.getAttribute('id');
+                
+                if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
+                    navLinks.forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href') === `#${sectionId}`) {
+                            link.classList.add('active');
+                        }
+                    });
+                }
+            });
+        }
+        
+        window.addEventListener('scroll', highlightNavOnScroll);
+        highlightNavOnScroll(); // Run on page load
+        
+        // FAQ
+        document.querySelectorAll('.faq-question').forEach(q => {
+            q.addEventListener('click', () => {
+                const item = q.parentElement;
+                const isActive = item.classList.contains('active');
+                document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+                if (!isActive) item.classList.add('active');
+            });
+        });
+        
+        // EXPLORE MORE PROJECTS
+        const exploreBtn = document.getElementById('exploreBtn');
+        const moreProjects = document.getElementById('moreProjects');
+        
+        if (exploreBtn && moreProjects) {
+            exploreBtn.addEventListener('click', () => {
+                moreProjects.classList.toggle('show');
+                if (moreProjects.classList.contains('show')) {
+                    exploreBtn.textContent = 'Show Less';
+                } else {
+                    exploreBtn.textContent = 'Explore More Projects';
+                }
+            });
+        }
+        
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
